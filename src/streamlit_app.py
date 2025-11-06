@@ -66,15 +66,12 @@ with st.sidebar:
 
     # 대화 히스토리 목록
     st.subheader("📚 최근 대화")
-    st.caption("💡 각 대화는 독립적입니다 (최대 20개 메시지)")
+    st.caption("💡 각 대화는 독립적입니다 (최대 총 20개 메시지)")
 
     # 요약 상태 표시
     msg_count = len(st.session_state.messages)
-    if msg_count > 20:
-        middle_count = msg_count - 20
-        st.caption(f"📝 요약 활성: 중간 {middle_count}개 메시지 압축됨")
-    elif msg_count > 15:
-        st.caption(f"⏳ 곧 요약 시작 ({msg_count}/20)")
+    if msg_count > 15:
+        st.caption(f"⏳ 곧 최대 메시지 개수 도달 ({msg_count}/20)")
 
     # 모든 세션 목록 가져오기
     all_sessions = db.get_all_sessions(limit=20)
@@ -272,12 +269,12 @@ if prompt := st.chat_input(
 
     try:
         with st.spinner("분석 중..."):
-            # 컨텍스트 윈도우: 최근 20개 메시지만 유지
-            MAX_CONTEXT_MESSAGES = 20
+            # 컨텍스트 윈도우: Config에서 설정 가져오기 (0 = 무제한)
+            MAX_CONTEXT_MESSAGES = Config.MAX_CONTEXT_MESSAGES
             all_messages = st.session_state.messages[:-1]  # 마지막(현재 입력) 제외
 
-            # 최근 20개 메시지만 사용 (헬퍼 함수 사용)
-            if len(all_messages) > MAX_CONTEXT_MESSAGES:
+            # 컨텍스트 메시지 제한 (0이면 무제한)
+            if MAX_CONTEXT_MESSAGES > 0 and len(all_messages) > MAX_CONTEXT_MESSAGES:
                 previous_messages = convert_messages_to_langchain(all_messages[-MAX_CONTEXT_MESSAGES:])
                 logger.info(f"📊 컨텍스트: 최근 {MAX_CONTEXT_MESSAGES}개 메시지 사용 (전체 {len(all_messages)}개 중)")
             else:
